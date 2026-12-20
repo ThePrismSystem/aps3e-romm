@@ -6,6 +6,9 @@
 		android:id="@+id/menu_settings"
 		android:title="@string/settings"/>
 	<item
+		android:id="@+id/menu_romm"
+		android:title="RomM"/>
+	<item
         android:id="@+id/menu_install_firmware"
         android:title="@string/install_firmware"/>
 	<item

@@ -17,6 +17,9 @@
 	<uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 	<application android:label="@string/app_name"
 		android:name="aenu.aps3e.Application"
+		android:networkSecurityConfig="@xml/romm_network"
+		android:fullBackupContent="@xml/romm_backup"
+		android:dataExtractionRules="@xml/romm_data_extraction"
 		android:allowNativeHeapPointerTagging="false"
 		android:enableOnBackInvokedCallback="false"
 		android:supportsRtl="true"
@@ -69,9 +72,14 @@
 			android:screenOrientation="sensorLandscape"
 			android:launchMode="singleTask"
 			android:configChanges="layoutDirection|locale|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation"
-			android:exported="true"
+			android:exported="false"
 			android:process=":emu"
 			>
+		</activity>
+		<!-- RomM: other apps start games here, with the same intents as EmulatorActivity's in aPS3e -->
+		<activity android:name="aenu.aps3e.RomMStartActivity"
+			android:exported="true"
+			android:theme="@android:style/Theme.NoDisplay">
 			<intent-filter>
 				<action android:name="aenu.intent.action.APS3E" />
 				<category android:name="android.intent.category.DEFAULT" />
@@ -80,7 +88,17 @@
 				<action android:name="android.intent.action.VIEW" />
 				<category android:name="android.intent.category.DEFAULT" />
 			</intent-filter>
+			<intent-filter>
+				<action android:name="android.intent.action.VIEW" />
+				<category android:name="android.intent.category.DEFAULT" />
+				<data android:scheme="romm" />
+			</intent-filter>
 		</activity>
+		<!-- RomM: the games in RomM, for the emulator's process -->
+		<provider
+			android:name="io.github.theprismsystem.romm.RomMFilesProvider"
+			android:authorities="${applicationId}.romm"
+			android:exported="false" />
 		<activity android:name="aenu.aps3e.EmulatorSettings"
 			android:exported="false"
 			android:label="@string/settings"/>

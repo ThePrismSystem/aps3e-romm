@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sign-in only works on this device, and the cache can take several gigabytes. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="romm.xml" />
+        <exclude domain="external" path="aps3e/RomM" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="romm.xml" />
+        <exclude domain="external" path="aps3e/RomM" />
+    </device-transfer>
+</data-extraction-rules>

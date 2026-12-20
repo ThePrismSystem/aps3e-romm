@@ -4,6 +4,7 @@ o/**
 .gradle/
 .idea/
 local.properties
+key.properties
 
 app/build.gradle
 

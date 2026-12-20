@@ -118,6 +118,10 @@ public class Application extends android.app.Application
         get_custom_driver_dir().mkdirs();
 
 		Thread.setDefaultUncaughtExceptionHandler(exception_handler);
+
+        // RomM: the emulator's process (":emu") gets its games from this one
+        if(getPackageName().equals(getProcessName()))
+            RomMGames.initialize(this);
     }
 
     private static ExceptionHandler exception_handler=new ExceptionHandler();

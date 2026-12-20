@@ -88,6 +88,8 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import io.github.theprismsystem.romm.ui.RomMSettingsActivity;
+
 public class MainActivity extends AppCompatActivity {
 
 	public static final int REQUEST_INSTALL_FIRMWARE=6001;
@@ -237,7 +239,7 @@ public class MainActivity extends AppCompatActivity {
 		if (!savestates.isEmpty()) {
 			show_savestate_menu(intent, savestates);
 		} else {
-			startActivity(intent);
+			startActivity(RomMGames.start(this,intent));
 		}
 	}
 
@@ -279,7 +281,7 @@ public class MainActivity extends AppCompatActivity {
 				int savestate_index=which-1;
 				if (which !=0 ) // 载入即时存档
 					intent.putExtra(EmulatorActivity.EXTRA_SAVESTATE_PATH, savestates.get(savestate_index).getAbsolutePath());
-				startActivity(intent);
+				startActivity(RomMGames.start(MainActivity.this,intent));
 			}
 		});
 		builder.setNegativeButton(android.R.string.cancel, null);
@@ -321,6 +323,7 @@ public class MainActivity extends AppCompatActivity {
 		swipe_refresh.setOnRefreshListener(new SwipeRefreshLayout.OnRefreshListener() {
 			@Override
 			public void onRefresh() {
+				RomMGames.refresh();
 				refresh_and_show_game_list(true);
 			}
 		});
@@ -353,6 +356,8 @@ public class MainActivity extends AppCompatActivity {
 		{
 			show_game_list();
 		}
+		// RomM: not during a refresh, which shows the list at its end
+		RomMGames.onChanged=()->{ if(!refreshing) show_game_list(); };
     }
 
 	private void apply_orientation(){
@@ -496,7 +501,12 @@ public class MainActivity extends AppCompatActivity {
 			return true;
 		}
 		else if(item_id==R.id.menu_refresh_list){
+			RomMGames.refresh();
 			refresh_and_show_game_list(false);
+			return true;
+		}
+		else if(item_id==R.id.menu_romm){
+			startActivity(new Intent(this,RomMSettingsActivity.class));
 			return true;
 		}
 		else if(item_id==R.id.menu_about){
@@ -778,11 +788,23 @@ public class MainActivity extends AppCompatActivity {
 	public void onCreateContextMenu(ContextMenu menu, View v, ContextMenu.ContextMenuInfo menuInfo) {
 		super.onCreateContextMenu(menu, v, menuInfo);
 		AdapterView.AdapterContextMenuInfo info = (AdapterView.AdapterContextMenuInfo) menuInfo;
+		Emulator.MetaInfo game=adapter.getMetaInfo(info.position);
+		// RomM: the entries go by the serial, which a game in RomM gets when it first starts
+		if(game.serial.isEmpty()&&RomMGames.isInRomM(game)){
+			menu.add(R.string.romm_no_options_yet).setEnabled(false); // an empty menu would start the game
+			return;
+		}
 		if(adapter.is_disc_game(info.position)){
 			getMenuInflater().inflate(R.menu.iso_game_options, menu);
 		}
 		else{
 			getMenuInflater().inflate(R.menu.hdd0_game_options, menu);
+		}
+		if(RomMGames.canPickSaves(game)){
+			menu.add(R.string.romm_saves).setOnMenuItemClickListener(item->{
+				RomMGames.pickSaves(this,game);
+				return true;
+			});
 		}
 	}
 	
@@ -871,7 +893,7 @@ public class MainActivity extends AppCompatActivity {
 			Bitmap icon=BitmapFactory.decodeByteArray(meta_info.icon,0,meta_info.icon.length);
 			meta_info.icon=null;
 
-			Intent intent=new Intent(this,EmulatorActivity.class);
+			Intent intent=new Intent(this,RomMStartActivity.class);
 			{
 				intent.setAction(Intent.ACTION_VIEW);
 				if(meta_info.iso_uri!=null) {
@@ -986,6 +1008,7 @@ public class MainActivity extends AppCompatActivity {
 			progress_task.force_close();
 			progress_task=null;
 		}
+		RomMGames.onChanged=null;
 		super.onDestroy();
 	}
 
@@ -1212,7 +1235,7 @@ public class MainActivity extends AppCompatActivity {
 		}
 
         try {
-            ArrayList<Emulator.MetaInfo> metas=GameMetaInfoAdapter.load_game_list_from_json_file(get_game_list_file());
+            ArrayList<Emulator.MetaInfo> metas=RomMGames.addTo(GameMetaInfoAdapter.load_game_list_from_json_file(get_game_list_file()));
 			adapter=new GameMetaInfoAdapter(this, metas);
 			game_list.setAdapter(adapter);
 			populate_game_row();
@@ -1593,6 +1616,8 @@ public class MainActivity extends AppCompatActivity {
 				if(icon_bmp!=null&&!mi.decrypt)
 					icon_bmp=Utils.to_gray_bmp(icon_bmp);
 			}
+			if(icon_bmp==null)
+				icon_bmp=RomMGames.cover(mi);
 			if(icon_bmp==null){
 				if(unknown_icon_bmp==null)
 					unknown_icon_bmp=BitmapFactory.decodeResource(context_.getResources(),R.drawable.unknown);
