@@ -6,6 +6,9 @@ plugins {
 // RomM: aPS3e's version and this fork's release of it (-Promm.release)
 def rommRelease = (findProperty('romm.release') ?: '0') as int
 
+// RomM: the release key, if there is one; without it the APK gets this computer's debug key
+def keyFile = rootProject.file('key.properties')
+
 android {
     namespace 'aenu.aps3e'
     compileSdk 35
@@ -37,8 +40,6 @@ android {
 
     signingConfigs {
         release {
-            // RomM: the release key, if there is one; without it the APK gets this computer's debug key
-            def keyFile = rootProject.file('key.properties')
             if (keyFile.exists()) {
                 def key = new Properties()
                 keyFile.withInputStream { key.load(it) }
@@ -46,8 +47,6 @@ android {
                 storePassword key.storePassword
                 keyAlias key.keyAlias
                 keyPassword key.keyPassword
-            } else {
-                initWith debug
             }
         }
         debug {
@@ -58,7 +57,7 @@ android {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            signingConfig signingConfigs.release
+            signingConfig keyFile.exists() ? signingConfigs.release : signingConfigs.debug
         }
         debug {
             minifyEnabled false
