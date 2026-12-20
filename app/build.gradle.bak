@@ -1,19 +1,23 @@
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
 }
+
+// RomM: aPS3e's version and this fork's release of it (-Promm.release)
+def rommRelease = (findProperty('romm.release') ?: '0') as int
 
 android {
     namespace 'aenu.aps3e'
     compileSdk 35
 
     defaultConfig {
-        applicationId "aenu.aps3e"
+        applicationId "io.github.theprismsystem.aps3eromm" // RomM: installs beside aPS3e
         //applicationId "aenu.aps3e.premium"
 
         minSdk 28
         targetSdk 34
-        versionCode 19
-        versionName "1.19a"
+        versionCode 44 * 100 + Math.max(rommRelease, 1)
+        versionName "2.44" + (rommRelease > 0 ? "-romm.$rommRelease" : "")
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         externalNativeBuild {
@@ -26,12 +30,25 @@ android {
         sourceSets{
             main {
                 //jniLibs.srcDirs = ['src/main/lib']
+                jniLibs.srcDir rootProject.file('romm/sdk/lib') // RomM: from build-libromm.sh
             }
         }
     }
 
     signingConfigs {
         release {
+            // RomM: the release key, if there is one; without it the APK gets this computer's debug key
+            def keyFile = rootProject.file('key.properties')
+            if (keyFile.exists()) {
+                def key = new Properties()
+                keyFile.withInputStream { key.load(it) }
+                storeFile file(key.storeFile)
+                storePassword key.storePassword
+                keyAlias key.keyAlias
+                keyPassword key.keyPassword
+            } else {
+                initWith debug
+            }
         }
         debug {
         }
@@ -53,13 +70,16 @@ android {
 
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_11
-        targetCompatibility JavaVersion.VERSION_11
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = '17'
     }
     externalNativeBuild {
         cmake {
             path file('src/main/cpp/CMakeLists.txt')
-            version '3.22.1'
+            version '3.31.6'
         }
     }
 
@@ -70,6 +90,8 @@ android {
 
 dependencies {
 
+    implementation project(':romm-kit')
+    implementation libs.kotlinx.coroutines
     implementation libs.appcompat
     implementation libs.material
     implementation libs.activity

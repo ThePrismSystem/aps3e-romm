@@ -104,3 +104,7 @@ target_link_libraries(emu PRIVATE rpcs3_emu)
 target_link_libraries(emu PRIVATE 3rdparty::yaml-cpp 3rdparty::hidapi 3rdparty::libusb 3rdparty::wolfssl 3rdparty::libcurl 3rdparty::glslang 3rdparty::ffmpeg)
 target_link_libraries(emu PRIVATE android nativewindow)
 target_link_libraries(emu PRIVATE 3rdparty::fusion 3rdparty::adrenotools)
+
+# RomM: libromm-kit.so, which the app loads beside the emulator
+set(ROMM_LIBS "${CMAKE_CURRENT_SOURCE_DIR}/../../../../romm/sdk/lib") # from build-libromm.sh
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../../../external/RomM-On-Demand/android/native" romm-kit)

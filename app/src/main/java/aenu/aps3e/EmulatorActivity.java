@@ -36,6 +36,9 @@ import java.util.List;
 
 import aenu.hardware.ProcessorInfo;
 
+import io.github.theprismsystem.romm.RomMRemoteGame;
+import io.github.theprismsystem.romm.ui.RomMGameOverlay;
+
 //import org.libsdl.app.*;
 
 public class EmulatorActivity extends AppCompatActivity {
@@ -150,6 +153,7 @@ public class EmulatorActivity extends AppCompatActivity {
 					if (iso_uri != null) {
 						int dec_key_fd = Utils.try_open_key_fd(this, Uri.parse(iso_uri));
 						meta_info = Emulator.get.meta_info_from_iso(Utils.detach_open_uri(this, Uri.parse(iso_uri)),dec_key_fd, iso_uri);
+						if (meta_info == null) throw new RuntimeException(getString(R.string.romm_unreadable_disc));
 						meta_info.iso_fd = Utils.detach_open_uri(this, Uri.parse(iso_uri));
 						meta_info.dec_key_fd = dec_key_fd;
 					}
@@ -162,6 +166,8 @@ public class EmulatorActivity extends AppCompatActivity {
 				}
 			} catch (Exception e) {
 				Toast.makeText(EmulatorActivity.this, e.getMessage(), Toast.LENGTH_SHORT).show();
+				finish(); // RomM: the server may be out of reach
+				return;
 			}
 		}
 
@@ -205,7 +211,23 @@ public class EmulatorActivity extends AppCompatActivity {
 					.add(R.id.fragment_emulator,emulator_fragment,FRAGMENT_TAG_MAIN)
 					.commit();
 		}
+
+		if (romm != null) {
+			RomMGameOverlay.INSTANCE.addTo(this, romm);
+			handler.post(romm_first_frame);
+		}
 	}
+
+	// RomM, in the app's main process: a game in RomM is read through it, and the saves go up when this process has ended
+	private static final long ROMM_POLL_MS = 250;
+	private RomMRemoteGame romm;
+	private final Runnable romm_first_frame = new Runnable() {
+		@Override
+		public void run() {
+			if (Emulator.get.is_running()) romm.frameShown();
+			else handler.postDelayed(this, ROMM_POLL_MS);
+		}
+	};
 
 	void delay_on_create() {
 		DialogFragment delay_dialog = DialogFragment.newInstance(FRAGMENT_TAG_DELAY_DIALOG);
@@ -239,6 +261,7 @@ public class EmulatorActivity extends AppCompatActivity {
 		super.onCreate(savedInstanceState);
 		Utils.enable_fullscreen(getWindow());
 		getOnBackPressedDispatcher().addCallback(emu_back_pressed_callback);
+		romm = RomMRemoteGame.begin(this);
 
 		if (!Application.should_delay_load()) {
 			on_create();

@@ -1,0 +1,4 @@
+[submodule "external/RomM-On-Demand"]
+	path = external/RomM-On-Demand
+	url = https://github.com/ThePrismSystem/RomM-On-Demand
+	branch = feat/watermelonds-host

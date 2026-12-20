@@ -113,7 +113,8 @@ public class QuickStartActivity extends AppCompatActivity {
             public void run() {
                 try {
                     Thread.sleep(500);
-                    Emulator.load_library();
+                    if(Emulator.get==null) // RomM: a frontend may have started a game before
+                        Emulator.load_library();
                     Thread.sleep(100);
                     delay_on_create.sendEmptyMessage(DELAY_ON_CREATE);
                 } catch (InterruptedException e) {
